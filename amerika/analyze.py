@@ -146,6 +146,9 @@ def candidates(m: dict, duration: float, win_s=(1.5, 4.0)) -> list[dict]:
     onset = _norm(m.get("onset", np.zeros(n)))
     frame_score = (0.34 * sharp + 0.22 * mot_score + 0.16 * expo + 0.10 * contr
                    + 0.08 * onset - 0.25 * shake)
+    # Juda qorong'i kadrlarda shovqin "tiniqlik" bo'lib ko'rinadi — qattiq jarima
+    frame_score = frame_score - 0.6 * np.clip((0.16 - m["bright"]) / 0.16, 0, 1) * 1.0
+    frame_score = frame_score - 0.3 * np.clip((m["bright"] - 0.88) / 0.12, 0, 1)
 
     # Sahna chegaralari
     cuts = [0] + [i for i in range(1, n) if m["cut"][i] > 0.35] + [n]
@@ -167,6 +170,7 @@ def candidates(m: dict, duration: float, win_s=(1.5, 4.0)) -> list[dict]:
                     "sharp": round(float(sharp[i:j].mean()), 3),
                     "motion": round(float(motion[i:j].mean()), 4),
                     "shake": round(float(shake[i:j].mean()), 3),
+                    "bright": round(float(m["bright"][i:j].mean()), 3),
                     "cx": round(float(np.median(m["cx"][i:j])), 3),
                 })
             i = j
@@ -199,7 +203,7 @@ def analyze_clip(path: Path, cache_dir: Path, zscale_ok: bool, sheets: bool = Tr
     cache = cache_dir / (path.stem + ".json")
     mtime = path.stat().st_mtime
     old = read_json(cache)
-    if old and old.get("mtime") == mtime and old.get("v") == 3:
+    if old and old.get("mtime") == mtime and old.get("v") == 4:
         return old
     info = probe(path)
     pre = hdr_filter(info, zscale_ok)
@@ -217,8 +221,9 @@ def analyze_clip(path: Path, cache_dir: Path, zscale_ok: bool, sheets: bool = Tr
         speech = detect_speech(audio)
     cands = candidates(m, info["duration"])
     res = {
-        "v": 3, "mtime": mtime, "info": info, "candidates": cands, "speech": speech,
+        "v": 4, "mtime": mtime, "info": info, "candidates": cands, "speech": speech,
         "speech_ratio": round(sum(b - a for a, b in speech) / max(1.0, info["duration"]), 3),
+        "mean_bright": round(float(m["bright"].mean()), 3) if len(m["bright"]) else 0.42,
         "best_score": max((c["score"] for c in cands), default=0.0),
         "contact_sheet": None,
     }

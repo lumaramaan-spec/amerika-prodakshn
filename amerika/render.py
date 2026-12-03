@@ -58,7 +58,9 @@ def render_segments(edl: dict, work: Path, caps: dict, enc: str) -> tuple[Path, 
         cx = min(1.0, max(0.0, s.get("crop_x", 0.5)))
         zoom = s.get("zoom", 1.0)
         pre = hdr_filter(info, caps.get("zscale", False))
-        vf = (f"{pre}setpts=(PTS-STARTPTS)/{speed},fps={fps},tpad=stop_mode=clone:stop_duration=3,"
+        g = s.get("gamma", 1.0)
+        eq = f"eq=gamma={g}," if abs(g - 1.0) > 0.02 else ""
+        vf = (f"{pre}{eq}setpts=(PTS-STARTPTS)/{speed},fps={fps},tpad=stop_mode=clone:stop_duration=3,"
               f"scale={int(W * zoom)}:{int(H * zoom)}:force_original_aspect_ratio=increase:flags=lanczos,"
               f"crop={W}:{H}:(iw-{W})*{cx}:(ih-{H})*0.5,setsar=1,format=yuv420p")
         vo = work / f"v_{i:03d}.mp4"

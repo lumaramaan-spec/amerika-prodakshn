@@ -61,6 +61,15 @@ def _select(pool: list[dict], n: int, rnd: random.Random, variety: float) -> lis
     return chosen
 
 
+def auto_gamma(bright: float | None, target: float = 0.42) -> float:
+    """Qorong'i manbani me'yoriy yorug'likka ko'taradi (grade'dan OLDIN)."""
+    import math
+    if not bright or bright <= 0.01 or bright >= 0.99:
+        return 1.0
+    g = math.log(bright) / math.log(target)
+    return round(min(2.2, max(0.85, g)), 3)
+
+
 def _overlap(a: float, b: float, used: list[tuple[float, float]]) -> float:
     return sum(max(0.0, min(b, y) - max(a, x)) for x, y in used)
 
@@ -162,6 +171,7 @@ def build_reel(analysis: dict[str, dict], style: str, fmt: str, target: float,
         segments.append({
             "video": c["clip"], "in": tin, "dur": d, "speed": speed, "crop_x": round(cx, 3),
             "label": "hook" if i == 0 else ("final" if i == len(durs) - 1 else "jarayon"),
+            "gamma": auto_gamma(c.get("bright")),
             "flash": False, "start": round(t, 3),
         })
         t += d
@@ -261,6 +271,7 @@ def build_interview(analysis: dict[str, dict], style: str, fmt: str, target: flo
                     segments.append({"video": c["clip"], "in": tin, "dur": round(d, 3), "speed": 1.0,
                                      "crop_x": round(0.5 + (c["cx"] - 0.5) * 0.8, 3),
                                      "audio": main, "audio_in": round(pos, 3), "label": "b-roll",
+                                     "gamma": auto_gamma(c.get("bright")),
                                      "flash": False, "start": round(t, 3)})
                     t += d
                     pos += d
@@ -268,7 +279,8 @@ def build_interview(analysis: dict[str, dict], style: str, fmt: str, target: flo
                     continue
             d = min(remain, 6.0 if broll else remain)
             segments.append({"video": main, "in": round(pos, 3), "dur": round(d, 3), "speed": 1.0,
-                             "crop_x": 0.5, "label": "intervyu", "flash": False, "start": round(t, 3)})
+                             "crop_x": 0.5, "label": "intervyu", "flash": False,
+                             "gamma": auto_gamma(a.get("mean_bright")), "start": round(t, 3)})
             t += d
             pos += d
             since_broll += d
