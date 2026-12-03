@@ -11,7 +11,7 @@ from .edl import sfx_offsets
 from .probe import probe
 from .sfx import pick
 from .styles import FORMATS, STYLES
-from .util import ffmpeg, log, warn
+from .util import ROOT, ffmpeg, log, warn
 
 AR = 48000
 
@@ -143,7 +143,7 @@ def render(edl: dict, out_path: Path, work: Path, caps: dict, sfx_dir: Path, lut
             build_ass(edl, size, st["caption"], words, work / "subs.ass",
                       uppercase=edl["style"] == "workshop_grit")
             has_ass = True
-            fonts = Path(__file__).resolve().parent.parent / "fonts"
+            fonts = ROOT / "fonts"
             if fonts.is_dir():
                 shutil.copytree(fonts, work / "fonts")
             else:

@@ -1,0 +1,75 @@
+name: Windows dastur yig'ish
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kutubxonalar
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pillow pyinstaller
+
+      - name: FFmpeg (to'liq, bepul) yuklash
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.7z" -OutFile ffmpeg.7z
+          7z x ffmpeg.7z -offmpeg_x | Out-Null
+          $bin = Get-ChildItem -Recurse ffmpeg_x -Filter ffmpeg.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force -Path paket_out/ffmpeg | Out-Null
+          Copy-Item $bin.FullName paket_out/ffmpeg/ffmpeg.exe
+          Copy-Item (Join-Path $bin.DirectoryName "ffprobe.exe") paket_out/ffmpeg/ffprobe.exe
+
+      - name: .exe yig'ish
+        run: pyinstaller --onefile --console --name AMERIKA_MONTAJ run_amerika.py
+
+      - name: Paket tuzish
+        shell: pwsh
+        run: |
+          $o = "paket_out"
+          Copy-Item dist/AMERIKA_MONTAJ.exe $o/
+          Copy-Item -Recurse fonts $o/fonts
+          Copy-Item paket/OQING.txt, paket/TASDIQ.bat $o/
+          foreach ($d in "01_YUKLASH","02_VARIANTLAR","03_TASDIQLANGAN","MUSIQA/energetic","MUSIQA/cinematic","MUSIQA/country","MUSIQA/calm") {
+            New-Item -ItemType Directory -Force -Path "$o/ish/$d" | Out-Null
+          }
+          # Sinov: dastur o'zi ishga tushishi, LUT va SFX yaratishi kerak
+          & "$o/AMERIKA_MONTAJ.exe" sozla
+          if ($LASTEXITCODE -ne 0) { throw "sozla xato bilan tugadi" }
+          if (-not (Test-Path "$o/ish/LUTS/workshop_grit.cube")) { throw "LUT yaratilmadi" }
+          # Sinov videosi bilan to'liq montaj
+          & "$o/ffmpeg/ffmpeg.exe" -hide_banner -loglevel error -y -f lavfi -i "testsrc2=s=1280x720:r=30:d=10" -f lavfi -i "sine=f=220:d=10" -c:v libx264 -c:a aac "$o/ish/01_YUKLASH/sinov.mp4"
+          & "$o/AMERIKA_MONTAJ.exe" avto --ochma --davomiylik 6 --uslub workshop_grit
+          if ($LASTEXITCODE -ne 0) { throw "avto montaj xato bilan tugadi" }
+          $out = Get-ChildItem -Recurse "$o/ish/02_VARIANTLAR" -Filter *.mp4
+          if ($out.Count -lt 1) { throw "tayyor video chiqmadi" }
+          # Sinov fayllarini tozalash
+          Remove-Item -Recurse -Force "$o/ish/02_VARIANTLAR/*", "$o/ish/01_YUKLASH/*"
+          Compress-Archive -Path "$o/*" -DestinationPath AmerikaMontaj-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmerikaMontaj-Windows
+          path: AmerikaMontaj-Windows.zip
+
+      - name: Yuklab olish uchun Release
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete tayyor-dastur --yes --cleanup-tag 2>$null
+          gh release create tayyor-dastur AmerikaMontaj-Windows.zip --target ${{ github.sha }} --title "Amerika Montaj — tayyor Windows dasturi" --notes "Zip'ni yuklab oching, OQING.txt ni o'qing, AMERIKA_MONTAJ.exe ni bosing."

@@ -9,7 +9,9 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Tayyor .exe sifatida ishlasa — papkalar exe yonida; aks holda repozitoriy ildizi
+ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent.parent)
 
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".m4v", ".avi", ".mts", ".m2ts", ".webm", ".3gp"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"}
@@ -54,7 +56,8 @@ def ensure_workspace() -> dict[str, Path]:
 
 @lru_cache(maxsize=1)
 def ffmpeg_bin() -> str:
-    exe = shutil.which("ffmpeg")
+    local = ROOT / "ffmpeg" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+    exe = str(local) if local.exists() else shutil.which("ffmpeg")
     if not exe:
         sys.exit("FFmpeg topilmadi. Windows'da:  winget install Gyan.FFmpeg  (keyin terminalni qayta oching)")
     return exe
@@ -62,7 +65,8 @@ def ffmpeg_bin() -> str:
 
 @lru_cache(maxsize=1)
 def ffprobe_bin() -> str:
-    exe = shutil.which("ffprobe")
+    local = ROOT / "ffmpeg" / ("ffprobe.exe" if os.name == "nt" else "ffprobe")
+    exe = str(local) if local.exists() else shutil.which("ffprobe")
     if not exe:
         sys.exit("ffprobe topilmadi. FFmpeg to'liq o'rnatilganini tekshiring.")
     return exe

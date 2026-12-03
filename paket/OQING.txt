@@ -1,0 +1,12 @@
+AMERIKA MONTAJ — tayyor dastur (o'rnatish shart emas)
+
+1) Videolaringizni  ish\01_YUKLASH\  ichiga papka qilib tashlang (masalan ish\01_YUKLASH\payvand1\).
+   Papka bo'lmasa — videolarni to'g'ridan-to'g'ri shu yerga tashlang, dastur o'zi papka yasaydi.
+2) Musiqa: ish\MUSIQA\energetic | cinematic | country | calm  papkalariga royalty-free treklar qo'ying
+   (YouTube Audio Library, Pixabay Music). Bo'sh bo'lsa — musiqasiz chiqadi.
+3) AMERIKA_MONTAJ.exe ni ikki marta bosing. (Papkani exe ustiga sudrab tashlasangiz — faqat shu loyiha.)
+4) Brauzerda variantlar ochiladi. Yoqqanini tasdiqlash:  TASDIQ.bat  ni bosing yoki papkadan nusxalang:
+   ish\02_VARIANTLAR\<loyiha>\  ichidagi mp4 fayllar tayyor videolar.
+
+Windows "Windows protected your PC" desa: "More info" -> "Run anyway" (dastur imzolanmagan, xavfsiz).
+Rang fayllari (CapCut/DaVinci uchun): ish\LUTS\*.cube
